@@ -130,9 +130,12 @@
     .pick-name { font-weight: 600; font-size: 0.9rem; }
     .pick-cat { font-size: 0.73rem; color: var(--muted); }
     .pick-sticky {
-      position: sticky; bottom: 0; padding: 1rem 0 0;
-      background: linear-gradient(transparent, var(--dark) 30%);
+      position: sticky; bottom: 0; padding: 1rem 0 0.5rem;
+      background: linear-gradient(transparent, var(--dark) 35%);
+      pointer-events: none;
     }
+    .pick-sticky button { pointer-events: all; }
+    #pick-list { padding-bottom: 5rem; }
     .cat-divider { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); padding: 0.75rem 0.9rem 0.3rem; }
 
     /* ─── WORKOUT ─── */
@@ -556,42 +559,49 @@ function selectTemplate(idx) {
 // ══════════════════════════════════════════════
 //  EXERCISE PICK SCREEN
 // ══════════════════════════════════════════════
-function renderPickList(highlightExercises = []) {
+let pickIndexMap = []; // [{name, cat}] — flat list, index = DOM order
+
+function renderPickList() {
   const q = document.getElementById('pick-search').value.toLowerCase();
   const container = document.getElementById('pick-list');
+  pickIndexMap = [];
   let html = '';
 
-  const allExercises = Object.entries(EXERCISE_DB);
-  for (const [cat, list] of allExercises) {
+  for (const [cat, list] of Object.entries(EXERCISE_DB)) {
     const filtered = list.filter(n => !q || n.toLowerCase().includes(q));
     if (!filtered.length) continue;
     html += `<div class="cat-divider">${cat}</div>`;
     for (const name of filtered) {
+      const idx = pickIndexMap.length;
+      pickIndexMap.push({ name, cat });
       const checked = pickedExercises.has(name);
-      html += `
-        <div class="exercise-pick-item ${checked?'checked':''}" id="pi-${CSS.escape(name)}" onclick="togglePickExercise('${name.replace(/'/g,"\\'")}')">
-          <div class="pick-checkbox">${checked?'✓':''}</div>
-          <div>
-            <div class="pick-name">${name}</div>
-            <div class="pick-cat">${cat}</div>
-          </div>
-        </div>`;
+      html += `<div class="exercise-pick-item${checked?' checked':''}" data-idx="${idx}">
+        <div class="pick-checkbox">${checked?'✓':''}</div>
+        <div>
+          <div class="pick-name">${name}</div>
+          <div class="pick-cat">${cat}</div>
+        </div>
+      </div>`;
     }
   }
 
   if (!html) html = '<p style="color:var(--muted);padding:1rem;text-align:center;font-size:0.85rem;">검색 결과 없음</p>';
   container.innerHTML = html;
-  updatePickCount();
-}
 
-function togglePickExercise(name) {
-  if (pickedExercises.has(name)) pickedExercises.delete(name);
-  else pickedExercises.add(name);
-  const el = document.querySelector(`#pi-${CSS.escape(name)}`);
-  if (el) {
-    el.classList.toggle('checked', pickedExercises.has(name));
-    el.querySelector('.pick-checkbox').textContent = pickedExercises.has(name) ? '✓' : '';
-  }
+  // 이벤트 위임 — 클릭은 컨테이너 하나에서만 처리
+  container.onclick = (e) => {
+    const item = e.target.closest('.exercise-pick-item');
+    if (!item) return;
+    const idx = parseInt(item.dataset.idx);
+    const { name } = pickIndexMap[idx];
+    if (pickedExercises.has(name)) pickedExercises.delete(name);
+    else pickedExercises.add(name);
+    const checked = pickedExercises.has(name);
+    item.classList.toggle('checked', checked);
+    item.querySelector('.pick-checkbox').textContent = checked ? '✓' : '';
+    updatePickCount();
+  };
+
   updatePickCount();
 }
 
@@ -602,6 +612,7 @@ function updatePickCount() {
 }
 
 function filterPickList() { renderPickList(); }
+
 
 function startWorkoutFromPick() {
   const exercises = [...pickedExercises].map(n => makeExercise(n));
