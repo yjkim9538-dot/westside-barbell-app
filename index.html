@@ -5,23 +5,354 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Westside Barbell App</title>
   <style>
-    body {
-      margin: 0;
-      font-family: 'Segoe UI', sans-serif;
-      background: #1a1a1a;
-      color: #f0f0f0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #e63946;
+      --dark: #111;
+      --card: #1e1e1e;
+      --border: #2a2a2a;
+      --text: #f0f0f0;
+      --muted: #888;
     }
-    h1 { font-size: 2.5rem; margin-bottom: 0.5rem; color: #e63946; }
-    p { font-size: 1.1rem; color: #aaa; }
+
+    body {
+      background: var(--dark);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      line-height: 1.6;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(17,17,17,0.95);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+    }
+    .logo { font-size: 1.2rem; font-weight: 800; color: var(--red); letter-spacing: 1px; }
+    .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; transition: color .2s; }
+    .nav-links a:hover { color: var(--text); }
+
+    /* HERO */
+    .hero {
+      text-align: center;
+      padding: 5rem 2rem 4rem;
+      background: radial-gradient(ellipse at top, #2a0a0a 0%, var(--dark) 70%);
+    }
+    .hero-badge {
+      display: inline-block;
+      background: #2a0a0a;
+      color: var(--red);
+      border: 1px solid #5a1a1a;
+      border-radius: 999px;
+      padding: 0.3rem 1rem;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 6vw, 4rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+    }
+    .hero h1 span { color: var(--red); }
+    .hero p { color: var(--muted); max-width: 520px; margin: 0 auto 2rem; font-size: 1.05rem; }
+    .btn {
+      display: inline-block;
+      background: var(--red);
+      color: #fff;
+      padding: 0.75rem 2rem;
+      border-radius: 6px;
+      font-weight: 700;
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: opacity .2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      margin-left: 0.75rem;
+    }
+
+    /* STATS BAR */
+    .stats-bar {
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
+      padding: 2rem;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .stat { text-align: center; }
+    .stat-num { font-size: 2rem; font-weight: 800; color: var(--red); }
+    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    /* SECTION */
+    section { padding: 4rem 2rem; max-width: 1100px; margin: 0 auto; }
+    .section-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .section-sub { color: var(--muted); margin-bottom: 2rem; font-size: 0.9rem; }
+
+    /* GRID */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+
+    /* CARD */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+    }
+    .card-icon { font-size: 1.8rem; margin-bottom: 0.75rem; }
+    .card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .card p { font-size: 0.85rem; color: var(--muted); }
+
+    /* WEEKLY SCHEDULE */
+    .schedule { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
+    .day-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .day-card.active { border-color: var(--red); background: #1a0808; }
+    .day-name { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 0.3rem; }
+    .day-type { font-size: 0.85rem; font-weight: 700; }
+    .day-card.active .day-type { color: var(--red); }
+
+    /* TRACKER */
+    .tracker-table { width: 100%; border-collapse: collapse; }
+    .tracker-table th, .tracker-table td {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .tracker-table th { color: var(--muted); font-weight: 500; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; }
+    .tracker-table tr:last-child td { border-bottom: none; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-green { background: #0d2b1a; color: #4ade80; }
+    .badge-blue  { background: #0d1a2b; color: #60a5fa; }
+    .badge-red   { background: #2a0a0a; color: var(--red); }
+
+    /* PROGRESS */
+    .progress-item { margin-bottom: 1.25rem; }
+    .progress-header { display: flex; justify-content: space-between; margin-bottom: 0.4rem; font-size: 0.9rem; }
+    .progress-label { font-weight: 600; }
+    .progress-val { color: var(--muted); font-size: 0.85rem; }
+    .progress-bar { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--red); border-radius: 999px; }
+
+    /* FOOTER */
+    footer {
+      text-align: center;
+      padding: 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 600px) {
+      .schedule { grid-template-columns: repeat(2, 1fr); }
+      .stats-bar { gap: 1.5rem; }
+      .nav-links { display: none; }
+    }
   </style>
 </head>
 <body>
-  <h1>Westside Barbell App</h1>
-  <p>강해지기 위한 여정이 시작됩니다.</p>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">WSB</div>
+  <ul class="nav-links">
+    <li><a href="#program">프로그램</a></li>
+    <li><a href="#schedule">스케줄</a></li>
+    <li><a href="#tracker">기록</a></li>
+    <li><a href="#progress">진행도</a></li>
+  </ul>
+  <a class="btn" href="#tracker" style="padding:0.5rem 1.2rem;font-size:0.85rem;">운동 기록</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">Conjugate Method</div>
+  <h1>당신의 <span>한계를</span><br>새로 쓰세요</h1>
+  <p>Westside Barbell의 컨쥬게이트 메서드로 최대 근력과 파워를 동시에 극대화합니다.</p>
+  <a class="btn" href="#tracker">오늘 운동 시작</a>
+  <a class="btn btn-ghost" href="#program">프로그램 보기</a>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num">4</div><div class="stat-label">주간 세션</div></div>
+  <div class="stat"><div class="stat-num">2</div><div class="stat-label">Max Effort</div></div>
+  <div class="stat"><div class="stat-num">2</div><div class="stat-label">Dynamic Effort</div></div>
+  <div class="stat"><div class="stat-num">90%</div><div class="stat-label">강도 범위</div></div>
+</div>
+
+<!-- PROGRAM -->
+<section id="program">
+  <div class="section-title">핵심 방법론</div>
+  <div class="section-sub">컨쥬게이트 메서드의 3가지 기둥</div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-icon">💪</div>
+      <h3>Max Effort Method</h3>
+      <p>1~3RM의 극최대 강도로 신경계 적응과 근력 한계를 지속적으로 끌어올립니다. 매주 변형 동작으로 정체기를 방지합니다.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <h3>Dynamic Effort Method</h3>
+      <p>50~70% 강도로 폭발적인 바 스피드를 훈련합니다. Rate of Force Development(RFD)를 극대화해 파워를 키웁니다.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎯</div>
+      <h3>Repetition Method</h3>
+      <p>보조 운동으로 약점 근육을 집중 공략합니다. 대근육 발달과 부상 예방을 위한 필수 보완 훈련입니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SCHEDULE -->
+<section id="schedule" style="padding-top:0;">
+  <div class="section-title">주간 스케줄</div>
+  <div class="section-sub">오늘은 월요일 — Max Effort Lower Body 날입니다</div>
+  <div class="schedule">
+    <div class="day-card active">
+      <div class="day-name">월요일</div>
+      <div class="day-type">ME Lower</div>
+    </div>
+    <div class="day-card">
+      <div class="day-name">수요일</div>
+      <div class="day-type">ME Upper</div>
+    </div>
+    <div class="day-card">
+      <div class="day-name">금요일</div>
+      <div class="day-type">DE Lower</div>
+    </div>
+    <div class="day-card">
+      <div class="day-name">토요일</div>
+      <div class="day-type">DE Upper</div>
+    </div>
+  </div>
+</section>
+
+<!-- TRACKER + PROGRESS -->
+<section id="tracker" style="padding-top:0;">
+  <div class="grid-2">
+
+    <!-- 운동 기록 -->
+    <div>
+      <div class="section-title">최근 기록</div>
+      <div class="section-sub">이번 주 운동 로그</div>
+      <div class="card" style="padding:0; overflow:hidden;">
+        <table class="tracker-table">
+          <thead>
+            <tr>
+              <th>동작</th>
+              <th>중량</th>
+              <th>세트 × 횟수</th>
+              <th>유형</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>박스 스쿼트</td>
+              <td>180 kg</td>
+              <td>1 × 1</td>
+              <td><span class="badge badge-red">ME</span></td>
+            </tr>
+            <tr>
+              <td>굿모닝</td>
+              <td>120 kg</td>
+              <td>3 × 5</td>
+              <td><span class="badge badge-blue">보조</span></td>
+            </tr>
+            <tr>
+              <td>벤치프레스</td>
+              <td>130 kg</td>
+              <td>1 × 1</td>
+              <td><span class="badge badge-red">ME</span></td>
+            </tr>
+            <tr>
+              <td>박스 스쿼트 (DE)</td>
+              <td>100 kg</td>
+              <td>10 × 2</td>
+              <td><span class="badge badge-green">DE</span></td>
+            </tr>
+            <tr>
+              <td>클로즈그립 벤치</td>
+              <td>90 kg</td>
+              <td>8 × 3</td>
+              <td><span class="badge badge-green">DE</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 진행도 -->
+    <div id="progress">
+      <div class="section-title">1RM 진행도</div>
+      <div class="section-sub">목표 대비 현재 최대 중량</div>
+      <div class="card">
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="progress-label">스쿼트</span>
+            <span class="progress-val">180 / 220 kg</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:82%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="progress-label">벤치프레스</span>
+            <span class="progress-val">130 / 160 kg</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:81%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="progress-label">데드리프트</span>
+            <span class="progress-val">210 / 260 kg</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:81%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="progress-label">Total</span>
+            <span class="progress-val">520 / 640 kg</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:81%"></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  © 2026 Westside Barbell App — Built with ❤️ for strength athletes
+</footer>
+
 </body>
 </html>
