@@ -100,7 +100,7 @@
     .template-item.selected .ti-arrow { color: var(--red); }
 
     /* ─── EXERCISE PICK ─── */
-    .pick-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+    .pick-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
     .btn-back { background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; padding: 0.3rem; }
     .pick-search {
       flex: 1; background: var(--card2); border: 1px solid var(--border);
@@ -108,27 +108,66 @@
       font-size: 0.9rem; outline: none;
     }
     .pick-search:focus { border-color: var(--red); }
-    .pick-count {
-      font-size: 0.8rem; color: var(--muted); margin-bottom: 0.75rem;
-      padding: 0 0.1rem;
+
+    /* 메인/보조 구분 헤더 */
+    .lift-section { margin-bottom: 0.5rem; }
+    .lift-section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.6rem 0.5rem 0.4rem; margin-bottom: 0.2rem;
+      border-bottom: 1px solid var(--border);
     }
-    .pick-count span { color: var(--red); font-weight: 700; }
+    .lift-section-title {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .lift-icon { font-size: 1rem; }
+    .lift-badge {
+      font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem;
+      border-radius: 999px; white-space: nowrap;
+    }
+    .lift-badge.ok    { background: #0d2b1a; color: var(--green); border: 1px solid #166534; }
+    .lift-badge.warn  { background: #1a1500; color: var(--yellow); border: 1px solid #5a4500; }
+    .lift-badge.over  { background: #2a0a0a; color: var(--red); border: 1px solid #5a1a1a; }
+    .lift-badge.empty { background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+    .lift-guide { font-size: 0.72rem; color: var(--muted); }
+
     .exercise-pick-item {
       display: flex; align-items: center; gap: 0.75rem;
-      padding: 0.8rem 0.9rem; border-radius: 10px; cursor: pointer;
-      transition: background .15s; margin-bottom: 0.3rem;
+      padding: 0.75rem 0.9rem; border-radius: 10px; cursor: pointer;
+      transition: background .15s; margin-bottom: 0.25rem;
       border: 1px solid transparent;
     }
     .exercise-pick-item:hover { background: var(--card2); }
     .exercise-pick-item.checked { background: #1a0a0a; border-color: #5a1a1a; }
+    .exercise-pick-item.main-lift.checked { background: #0a1020; border-color: #1a3060; }
     .pick-checkbox {
       width: 22px; height: 22px; border: 2px solid var(--border); border-radius: 6px;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
       font-size: 0.8rem; transition: all .15s;
     }
     .exercise-pick-item.checked .pick-checkbox { background: var(--red); border-color: var(--red); color: #fff; }
+    .exercise-pick-item.main-lift.checked .pick-checkbox { background: var(--blue); border-color: var(--blue); color: #fff; }
     .pick-name { font-weight: 600; font-size: 0.9rem; }
-    .pick-cat { font-size: 0.73rem; color: var(--muted); }
+    .pick-sub { font-size: 0.72rem; color: var(--muted); }
+    .pick-tag {
+      margin-left: auto; font-size: 0.65rem; font-weight: 700; padding: 0.15rem 0.45rem;
+      border-radius: 4px; white-space: nowrap;
+    }
+    .pick-tag.main { background: #0d1a2b; color: var(--blue); }
+
+    /* 요약 카운트 바 */
+    .pick-summary-bar {
+      display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap;
+    }
+    .psb-item {
+      display: flex; align-items: center; gap: 0.35rem;
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.4rem 0.7rem; font-size: 0.78rem;
+    }
+    .psb-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .psb-dot.main { background: var(--blue); }
+    .psb-dot.acc  { background: var(--red); }
+
     .pick-sticky {
       position: sticky; bottom: 0; padding: 1rem 0 0.5rem;
       background: linear-gradient(transparent, var(--dark) 35%);
@@ -289,7 +328,8 @@
     <button class="btn-back" onclick="goTo('template-select')">←</button>
     <input class="pick-search" id="pick-search" placeholder="운동 검색..." oninput="filterPickList()">
   </div>
-  <div class="pick-count" id="pick-count"></div>
+  <!-- 선택 요약 바 -->
+  <div class="pick-summary-bar" id="pick-summary-bar"></div>
   <div id="pick-list"></div>
   <div class="pick-sticky">
     <button class="btn-primary" id="btn-start-workout" onclick="startWorkoutFromPick()">운동 시작</button>
@@ -388,19 +428,69 @@
 // ══════════════════════════════════════════════
 //  DATA
 // ══════════════════════════════════════════════
+// ── 메인 리프트 전체 목록 (pick 화면에서 파란색 표시)
+const MAIN_LIFT_SET = new Set([
+  "박스 스쿼트","로우바 스쿼트","하이바 스쿼트","프론트 스쿼트","SSB 스쿼트",
+  "데드리프트","트랩바 데드리프트","루마니안 데드리프트","스티프레그 데드리프트",
+  "벤치프레스","클로즈그립 벤치","보드 프레스","플로어 프레스","인클라인 벤치",
+  "밀리터리 프레스","오버헤드 프레스","바벨 로우","펜들레이 로우"
+]);
+
 const EXERCISE_DB = {
-  "하체 (Lower)": ["박스 스쿼트","로우바 스쿼트","하이바 스쿼트","프론트 스쿼트","SSB 스쿼트","데드리프트","스티프레그 데드리프트","루마니안 데드리프트","트랩바 데드리프트","굿모닝","레그프레스","레그 컬","레그 익스텐션","힙쓰러스트","불가리안 스플릿"],
-  "상체 (Upper)": ["벤치프레스","클로즈그립 벤치","보드 프레스","플로어 프레스","인클라인 벤치","밀리터리 프레스","오버헤드 프레스","덤벨 숄더프레스","바벨 로우","펜들레이 로우","덤벨 로우","시티드 케이블 로우","풀업","친업","랫풀다운","페이스풀"],
-  "보조 (Accessory)": ["트라이셉스 푸시다운","스컬크러셔","오버헤드 트라이셉스","바이셉스 컬","해머컬","인클라인 덤벨 컬","케이블 크런치","AB 휠","플랭크","사이드 밴딩","카프레이즈","역전도르래 신전"]
+  "메인 리프트 — 하체": [
+    "박스 스쿼트","로우바 스쿼트","하이바 스쿼트","프론트 스쿼트","SSB 스쿼트",
+    "데드리프트","루마니안 데드리프트","스티프레그 데드리프트","트랩바 데드리프트"
+  ],
+  "메인 리프트 — 상체": [
+    "벤치프레스","클로즈그립 벤치","보드 프레스","플로어 프레스","인클라인 벤치",
+    "밀리터리 프레스","오버헤드 프레스","바벨 로우","펜들레이 로우"
+  ],
+  "보조 — 하체": [
+    "굿모닝","레그프레스","레그 컬","레그 익스텐션","힙쓰러스트","불가리안 스플릿","카프레이즈"
+  ],
+  "보조 — 상체 (밀기)": [
+    "덤벨 숄더프레스","트라이셉스 푸시다운","스컬크러셔","오버헤드 트라이셉스","인클라인 덤벨 컬"
+  ],
+  "보조 — 상체 (당기기)": [
+    "덤벨 로우","시티드 케이블 로우","풀업","친업","랫풀다운","페이스풀","바이셉스 컬","해머컬"
+  ],
+  "코어 / 기타": [
+    "케이블 크런치","AB 휠","플랭크","사이드 밴딩","역전도르래 신전"
+  ]
 };
 
+// 템플릿: main = 메인리프트 목록+필수개수, acc = 보조+필수개수
 const TEMPLATES = [
-  { name: "ME Lower", tag: "Max Effort", desc: "최대 근력 하체 — 박스 스쿼트 계열", exercises: ["박스 스쿼트","굿모닝","레그 컬","케이블 크런치","AB 휠"] },
-  { name: "ME Upper", tag: "Max Effort", desc: "최대 근력 상체 — 벤치프레스 계열", exercises: ["벤치프레스","바벨 로우","스컬크러셔","페이스풀","오버헤드 트라이셉스"] },
-  { name: "DE Lower", tag: "Dynamic Effort", desc: "스피드 하체 — 폭발적 박스 스쿼트", exercises: ["박스 스쿼트","데드리프트","힙쓰러스트","레그 컬","플랭크"] },
-  { name: "DE Upper", tag: "Dynamic Effort", desc: "스피드 상체 — 빠른 벤치 + 보조", exercises: ["벤치프레스","오버헤드 프레스","풀업","트라이셉스 푸시다운","페이스풀"] },
-  { name: "Full Body", tag: "General", desc: "전신 운동 — 3대 운동 중심", exercises: ["스쿼트","데드리프트","벤치프레스","오버헤드 프레스","바벨 로우"] },
-  { name: "빈 워크아웃", tag: "Custom", desc: "직접 운동을 선택하세요", exercises: [] },
+  {
+    name: "ME Lower", tag: "Max Effort", desc: "최대 근력 하체 — 스쿼트 계열 1개 선택",
+    main: { list: ["박스 스쿼트","로우바 스쿼트","하이바 스쿼트","프론트 스쿼트","SSB 스쿼트"], required: 1, defaultPicked: ["박스 스쿼트"] },
+    acc:  { list: ["굿모닝","레그 컬","힙쓰러스트","케이블 크런치","AB 휠","레그프레스","불가리안 스플릿","카프레이즈"], required: 3, defaultPicked: ["굿모닝","레그 컬","케이블 크런치"] }
+  },
+  {
+    name: "ME Upper", tag: "Max Effort", desc: "최대 근력 상체 — 벤치 계열 1개 선택",
+    main: { list: ["벤치프레스","클로즈그립 벤치","보드 프레스","플로어 프레스","인클라인 벤치"], required: 1, defaultPicked: ["벤치프레스"] },
+    acc:  { list: ["바벨 로우","펜들레이 로우","스컬크러셔","페이스풀","오버헤드 트라이셉스","트라이셉스 푸시다운","덤벨 로우","풀업","랫풀다운"], required: 3, defaultPicked: ["바벨 로우","스컬크러셔","페이스풀"] }
+  },
+  {
+    name: "DE Lower", tag: "Dynamic Effort", desc: "스피드 하체 — 스쿼트+데드 각 1개",
+    main: { list: ["박스 스쿼트","로우바 스쿼트","하이바 스쿼트","데드리프트","루마니안 데드리프트","트랩바 데드리프트"], required: 2, defaultPicked: ["박스 스쿼트","데드리프트"] },
+    acc:  { list: ["힙쓰러스트","레그 컬","굿모닝","카프레이즈","플랭크","AB 휠","케이블 크런치"], required: 2, defaultPicked: ["힙쓰러스트","레그 컬"] }
+  },
+  {
+    name: "DE Upper", tag: "Dynamic Effort", desc: "스피드 상체 — 벤치+오버헤드 각 1개",
+    main: { list: ["벤치프레스","클로즈그립 벤치","플로어 프레스","오버헤드 프레스","밀리터리 프레스"], required: 2, defaultPicked: ["벤치프레스","오버헤드 프레스"] },
+    acc:  { list: ["풀업","친업","랫풀다운","트라이셉스 푸시다운","페이스풀","바이셉스 컬","해머컬","덤벨 로우"], required: 3, defaultPicked: ["풀업","트라이셉스 푸시다운","페이스풀"] }
+  },
+  {
+    name: "Full Body", tag: "General", desc: "전신 — 3대 운동 + 보조",
+    main: { list: ["하이바 스쿼트","데드리프트","벤치프레스","오버헤드 프레스","바벨 로우"], required: 3, defaultPicked: ["하이바 스쿼트","데드리프트","벤치프레스"] },
+    acc:  { list: ["풀업","힙쓰러스트","스컬크러셔","페이스풀","플랭크","케이블 크런치"], required: 2, defaultPicked: ["풀업","플랭크"] }
+  },
+  {
+    name: "빈 워크아웃", tag: "Custom", desc: "직접 운동을 자유롭게 선택",
+    main: { list: [], required: 0, defaultPicked: [] },
+    acc:  { list: [], required: 0, defaultPicked: [] }
+  }
 ];
 
 // ══════════════════════════════════════════════
@@ -548,74 +638,200 @@ function renderTemplateList() {
 
 function selectTemplate(idx) {
   selectedTemplate = TEMPLATES[idx];
-  pickedExercises = new Set(selectedTemplate.exercises);
+  // 기본 선택 세팅
+  pickedExercises = new Set([
+    ...selectedTemplate.main.defaultPicked,
+    ...selectedTemplate.acc.defaultPicked
+  ]);
   document.querySelectorAll('.template-item').forEach(el => el.classList.remove('selected'));
   document.getElementById(`ti-${idx}`).classList.add('selected');
-  renderPickList(selectedTemplate.exercises);
-  goTo('exercise-pick');
   document.getElementById('pick-search').value = '';
+  goTo('exercise-pick');
+  renderPickList();
 }
 
 // ══════════════════════════════════════════════
 //  EXERCISE PICK SCREEN
 // ══════════════════════════════════════════════
-let pickIndexMap = []; // [{name, cat}] — flat list, index = DOM order
+let pickIndexMap = []; // [{name, isMain}]
 
 function renderPickList() {
-  const q = document.getElementById('pick-search').value.toLowerCase();
+  const q    = document.getElementById('pick-search').value.toLowerCase();
+  const tmpl = selectedTemplate;
   const container = document.getElementById('pick-list');
   pickIndexMap = [];
   let html = '';
 
-  for (const [cat, list] of Object.entries(EXERCISE_DB)) {
-    const filtered = list.filter(n => !q || n.toLowerCase().includes(q));
-    if (!filtered.length) continue;
-    html += `<div class="cat-divider">${cat}</div>`;
-    for (const name of filtered) {
-      const idx = pickIndexMap.length;
-      pickIndexMap.push({ name, cat });
-      const checked = pickedExercises.has(name);
-      html += `<div class="exercise-pick-item${checked?' checked':''}" data-idx="${idx}">
-        <div class="pick-checkbox">${checked?'✓':''}</div>
-        <div>
-          <div class="pick-name">${name}</div>
-          <div class="pick-cat">${cat}</div>
+  // ── 검색 모드: 전체 DB를 평탄하게 표시
+  if (q) {
+    for (const [cat, list] of Object.entries(EXERCISE_DB)) {
+      const filtered = list.filter(n => n.toLowerCase().includes(q));
+      if (!filtered.length) continue;
+      html += `<div class="cat-divider">${cat}</div>`;
+      for (const name of filtered) {
+        html += makePickItemHTML(name, pickIndexMap.length);
+        pickIndexMap.push({ name });
+      }
+    }
+    if (!html) html = '<p style="color:var(--muted);padding:1rem;text-align:center;font-size:0.85rem;">검색 결과 없음</p>';
+  } else if (tmpl && tmpl.name !== '빈 워크아웃') {
+    // ── 템플릿 모드: 메인/보조 섹션으로 분리
+    const mainRequired = tmpl.main.required;
+    const accRequired  = tmpl.acc.required;
+    const mainPicked   = tmpl.main.list.filter(n => pickedExercises.has(n)).length;
+    const accPicked    = tmpl.acc.list.filter(n => pickedExercises.has(n)).length;
+
+    // 메인 리프트 섹션
+    html += `<div class="lift-section">
+      <div class="lift-section-header">
+        <div class="lift-section-title">
+          <span class="lift-icon">🏋️</span> 메인 리프트
+          <span class="lift-guide">필수 ${mainRequired}개</span>
         </div>
+        ${makeLiftBadge(mainPicked, mainRequired)}
       </div>`;
+    for (const name of tmpl.main.list) {
+      html += makePickItemHTML(name, pickIndexMap.length, true);
+      pickIndexMap.push({ name, isMain: true });
+    }
+    html += `</div>`;
+
+    // 보조 운동 섹션
+    html += `<div class="lift-section" style="margin-top:0.75rem;">
+      <div class="lift-section-header">
+        <div class="lift-section-title">
+          <span class="lift-icon">💪</span> 보조 운동
+          <span class="lift-guide">권장 ${accRequired}개 이상</span>
+        </div>
+        ${makeAccBadge(accPicked, accRequired)}
+      </div>`;
+    for (const name of tmpl.acc.list) {
+      html += makePickItemHTML(name, pickIndexMap.length, false);
+      pickIndexMap.push({ name, isMain: false });
+    }
+    html += `</div>`;
+
+    // 추가 운동 (전체 DB에서 더 고르기)
+    html += `<div class="cat-divider" style="margin-top:1rem;">➕ 더 추가하기 — 전체 목록</div>`;
+    for (const [cat, list] of Object.entries(EXERCISE_DB)) {
+      const extras = list.filter(n => !tmpl.main.list.includes(n) && !tmpl.acc.list.includes(n));
+      if (!extras.length) continue;
+      html += `<div class="cat-divider" style="font-size:0.65rem;padding-top:0.5rem;">${cat}</div>`;
+      for (const name of extras) {
+        const isMain = MAIN_LIFT_SET.has(name);
+        html += makePickItemHTML(name, pickIndexMap.length, isMain);
+        pickIndexMap.push({ name, isMain });
+      }
+    }
+  } else {
+    // 빈 워크아웃: 전체 DB
+    for (const [cat, list] of Object.entries(EXERCISE_DB)) {
+      html += `<div class="cat-divider">${cat}</div>`;
+      for (const name of list) {
+        const isMain = MAIN_LIFT_SET.has(name);
+        html += makePickItemHTML(name, pickIndexMap.length, isMain);
+        pickIndexMap.push({ name, isMain });
+      }
     }
   }
 
-  if (!html) html = '<p style="color:var(--muted);padding:1rem;text-align:center;font-size:0.85rem;">검색 결과 없음</p>';
   container.innerHTML = html;
-
-  // 이벤트 위임 — 클릭은 컨테이너 하나에서만 처리
   container.onclick = (e) => {
     const item = e.target.closest('.exercise-pick-item');
     if (!item) return;
-    const idx = parseInt(item.dataset.idx);
-    const { name } = pickIndexMap[idx];
+    const { name } = pickIndexMap[parseInt(item.dataset.idx)];
     if (pickedExercises.has(name)) pickedExercises.delete(name);
     else pickedExercises.add(name);
     const checked = pickedExercises.has(name);
     item.classList.toggle('checked', checked);
     item.querySelector('.pick-checkbox').textContent = checked ? '✓' : '';
-    updatePickCount();
+    updatePickSummary();
+    // 섹션 배지만 갱신
+    if (selectedTemplate && selectedTemplate.name !== '빈 워크아웃') refreshSectionBadges();
   };
 
-  updatePickCount();
+  updatePickSummary();
 }
 
-function updatePickCount() {
-  const n = pickedExercises.size;
-  document.getElementById('pick-count').innerHTML = `<span>${n}</span>개 운동 선택됨`;
-  document.getElementById('btn-start-workout').disabled = n === 0;
+function makePickItemHTML(name, idx, isMain = false) {
+  const checked = pickedExercises.has(name);
+  const mainCls = isMain ? ' main-lift' : '';
+  const tag     = isMain ? '<span class="pick-tag main">메인</span>' : '';
+  return `<div class="exercise-pick-item${mainCls}${checked?' checked':''}" data-idx="${idx}">
+    <div class="pick-checkbox">${checked?'✓':''}</div>
+    <div style="flex:1"><div class="pick-name">${name}</div></div>
+    ${tag}
+  </div>`;
+}
+
+function makeLiftBadge(picked, required) {
+  if (picked === required) return `<span class="lift-badge ok">✓ ${picked}/${required} 선택</span>`;
+  if (picked < required)   return `<span class="lift-badge warn">${picked}/${required} 선택</span>`;
+  return `<span class="lift-badge over">${picked}/${required} (초과)</span>`;
+}
+function makeAccBadge(picked, required) {
+  if (picked >= required) return `<span class="lift-badge ok">✓ ${picked}개 선택</span>`;
+  return `<span class="lift-badge warn">${picked}/${required}+ 선택</span>`;
+}
+
+function refreshSectionBadges() {
+  const tmpl = selectedTemplate;
+  if (!tmpl) return;
+  const mainPicked = tmpl.main.list.filter(n => pickedExercises.has(n)).length;
+  const accPicked  = tmpl.acc.list.filter(n => pickedExercises.has(n)).length;
+  const badges = document.querySelectorAll('#pick-list .lift-section-header .lift-badge');
+  if (badges[0]) badges[0].outerHTML = makeLiftBadge(mainPicked, tmpl.main.required);
+  if (badges[1]) badges[1].outerHTML = makeAccBadge(accPicked, tmpl.acc.required);
+  updatePickSummary();
+}
+
+function updatePickSummary() {
+  const tmpl = selectedTemplate;
+  const total = pickedExercises.size;
+  document.getElementById('btn-start-workout').disabled = total === 0;
+
+  const bar = document.getElementById('pick-summary-bar');
+  if (!tmpl || tmpl.name === '빈 워크아웃') {
+    bar.innerHTML = `<div class="psb-item"><span class="psb-dot" style="background:var(--red)"></span>${total}개 선택됨</div>`;
+    return;
+  }
+  const mainPicked = tmpl.main.list.filter(n => pickedExercises.has(n)).length;
+  const accPicked  = tmpl.acc.list.filter(n => pickedExercises.has(n)).length;
+  const extraPicked = total - mainPicked - accPicked;
+
+  const mainOk  = mainPicked === tmpl.main.required;
+  const accOk   = accPicked  >= tmpl.acc.required;
+
+  bar.innerHTML = `
+    <div class="psb-item">
+      <span class="psb-dot main"></span>
+      메인 <strong style="color:${mainOk?'var(--green)':'var(--yellow)'}">${mainPicked}/${tmpl.main.required}</strong>
+    </div>
+    <div class="psb-item">
+      <span class="psb-dot acc"></span>
+      보조 <strong style="color:${accOk?'var(--green)':'var(--yellow)'}">${accPicked}/${tmpl.acc.required}+</strong>
+    </div>
+    ${extraPicked>0?`<div class="psb-item">➕ 추가 ${extraPicked}개</div>`:''}
+  `;
 }
 
 function filterPickList() { renderPickList(); }
 
 
 function startWorkoutFromPick() {
-  const exercises = [...pickedExercises].map(n => makeExercise(n));
+  // 메인 리프트 먼저, 보조 나중 순으로 정렬
+  const tmpl = selectedTemplate;
+  let orderedNames = [];
+  if (tmpl && tmpl.name !== '빈 워크아웃') {
+    orderedNames = [
+      ...tmpl.main.list.filter(n => pickedExercises.has(n)),
+      ...tmpl.acc.list.filter(n => pickedExercises.has(n)),
+      ...[...pickedExercises].filter(n => !tmpl.main.list.includes(n) && !tmpl.acc.list.includes(n))
+    ];
+  } else {
+    orderedNames = [...pickedExercises];
+  }
+  const exercises = orderedNames.map(n => makeExercise(n));
   workout = {
     name: selectedTemplate ? selectedTemplate.name : '나의 운동',
     date: new Date().toLocaleDateString('ko-KR'),
